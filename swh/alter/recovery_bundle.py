@@ -314,6 +314,17 @@ def generate_age_keypair() -> Tuple[AgePublicKey, AgeSecretKey]:
     # Make mypy happy
     assert RAGE_KEYGEN_PATH is not None
     cmdline = [RAGE_KEYGEN_PATH]
+
+    rage_keygen_proc = check_call(cmdline + ["--version"], text=True)
+    rage_keygen_version = tuple(
+        map(int, rage_keygen_proc.stdout.replace("rage-keygen ", "").split("."))
+    )
+
+    if rage_keygen_version >= (0, 13, 0):
+        # rage-keygen >= 0.13.0 generates hybrid post-quantum keys by default,
+        # use prior classic identities instead
+        cmdline.append("--pq=false")
+
     rage_keygen_proc = check_call(cmdline, text=True)
     public_key_matches = re.search(
         r"^# public key: (age1.*)$", rage_keygen_proc.stdout, re.MULTILINE
